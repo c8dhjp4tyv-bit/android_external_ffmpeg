@@ -16,6 +16,14 @@ cc_library_headers {
         "libswresample",
         "libswscale",
     ],
+    arch: {
+        arm64: {
+            export_include_dirs: ["android/arm64"],
+        },
+        x86_64: {
+            export_include_dirs: ["android/x86_64"],
+        },
+    },
 }
 
 cc_defaults {
