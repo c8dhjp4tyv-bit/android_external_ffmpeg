@@ -31,7 +31,8 @@ case "${1:-arm64}" in
 --cxx=${TOOLS_BASE}/x86_64-linux-android35-clang++ \
 --disable-x86asm \
 --enable-vulkan \
---disable-encoder=av1_vulkan,h264_vulkan,hevc_vulkan \
+--enable-encoder=h264_vulkan,hevc_vulkan \
+--disable-encoder=av1_vulkan \
 --extra-cflags=-I$(realpath "$(dirname "$0")/../vulkan-headers/include")"
     ;;
   *)
