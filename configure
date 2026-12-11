@@ -7867,7 +7867,7 @@ case $target_os in
         enable libdav1d
         enable linux_dma_buf_h
         disable v4l2_m2m
-        disable vulkan
+        enabled x86 || disable vulkan
         ;;
 esac
 

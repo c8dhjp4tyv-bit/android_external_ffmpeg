@@ -671,6 +671,12 @@ static const FFCodec * const codec_list[] = {
     &ff_xbin_decoder,
     &ff_idf_decoder,
     &ff_av1_decoder,
+#if CONFIG_H264_VULKAN_ENCODER
+    &ff_h264_vulkan_encoder,
+#endif
+#if CONFIG_HEVC_VULKAN_ENCODER
+    &ff_hevc_vulkan_encoder,
+#endif
     &ff_vnull_decoder,
     &ff_anull_decoder,
     NULL };

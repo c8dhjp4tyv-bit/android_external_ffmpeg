@@ -13,18 +13,41 @@ fi
 
 TOOLS_BASE="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
 
-ARCH_CONFIG=" \
+case "${1:-arm64}" in
+  arm64)
+    ARCH=arm64
+    ARCH_CONFIG=" \
 --arch=aarch64 \
---enable-cross-compile \
---target-os=android \
 --cross-prefix=${TOOLS_BASE}/aarch64/aarch64-linux-android-4.9/bin/aarch64-linux-android- \
 --cc=${TOOLS_BASE}/aarch64-linux-android35-clang \
 --cxx=${TOOLS_BASE}/aarch64-linux-android35-clang++ \
+--x86asmexe=${TOOLS_BASE}/yasm"
+    ;;
+  x86_64)
+    ARCH=x86_64
+    ARCH_CONFIG=" \
+--arch=x86_64 \
+--cc=${TOOLS_BASE}/x86_64-linux-android35-clang \
+--cxx=${TOOLS_BASE}/x86_64-linux-android35-clang++ \
+--disable-x86asm \
+--enable-vulkan \
+--enable-encoder=h264_vulkan,hevc_vulkan \
+--disable-encoder=av1_vulkan \
+--extra-cflags=-I$(realpath "$(dirname "$0")/../vulkan-headers/include")"
+    ;;
+  *)
+    echo "Usage: $0 [arm64|x86_64]"
+    exit 1
+    ;;
+esac
+
+ARCH_CONFIG="$ARCH_CONFIG \
+--enable-cross-compile \
+--target-os=android \
 --ar=${TOOLS_BASE}/llvm-ar \
 --nm=${TOOLS_BASE}/llvm-nm \
 --ranlib=${TOOLS_BASE}/llvm-ranlib \
---strip=${TOOLS_BASE}/llvm-strip \
---x86asmexe=${TOOLS_BASE}/yasm"
+--strip=${TOOLS_BASE}/llvm-strip"
 
 FFMPEG_CONFIG=" \
 --disable-avdevice \
@@ -37,7 +60,10 @@ FFMPEG_CONFIG=" \
 
 echo "Generating configuration..."
 echo "./configure $ARCH_CONFIG $FFMPEG_CONFIG"
-./configure $ARCH_CONFIG $FFMPEG_CONFIG
+./configure $ARCH_CONFIG $FFMPEG_CONFIG || exit 1
+
+mkdir -p android/$ARCH
+mv config.h config_components.h android/$ARCH/
 
 cat > libavutil/ffversion.h <<EOF
 #ifndef AVUTIL_FFVERSION_H

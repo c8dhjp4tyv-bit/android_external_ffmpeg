@@ -11,10 +11,6 @@ cc_library_shared {
         "libavutil",
     ],
     srcs: [
-        "aarch64/audio_convert_init.c",
-        "aarch64/audio_convert_neon.S",
-        "aarch64/resample.S",
-        "aarch64/resample_init.c",
         "audioconvert.c",
         "dither.c",
         "log2_tab.c",
@@ -26,4 +22,14 @@ cc_library_shared {
         "swresample_frame.c",
         "version.c",
     ],
+    arch: {
+        arm64: {
+            srcs: [
+                "aarch64/audio_convert_init.c",
+                "aarch64/audio_convert_neon.S",
+                "aarch64/resample.S",
+                "aarch64/resample_init.c",
+            ],
+        },
+    },
 }
