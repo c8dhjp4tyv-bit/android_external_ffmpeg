@@ -43,6 +43,7 @@
 #include "vpx_rac.h"
 #include "libavutil/attributes.h"
 #include "libavutil/avassert.h"
+#include "libavutil/buffer.h"
 #include "libavutil/mem.h"
 #include "libavutil/pixdesc.h"
 #include "libavutil/video_enc_params.h"
@@ -1619,6 +1620,13 @@ static int vp9_decode_frame(AVCodecContext *avctx, AVFrame *frame,
 
         if ((ret = av_frame_ref(frame, s->s.refs[ref].f)) < 0)
             return ret;
+        /* Display the reference for this packet, not its original packet. */
+        if (avctx->flags & AV_CODEC_FLAG_COPY_OPAQUE) {
+            ret = av_buffer_replace(&frame->opaque_ref, pkt->opaque_ref);
+            if (ret < 0)
+                return ret;
+            frame->opaque = pkt->opaque;
+        }
         frame->pts     = pkt->pts;
         frame->pkt_dts = pkt->dts;
         *got_frame = 1;
