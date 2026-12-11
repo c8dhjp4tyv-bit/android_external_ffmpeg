@@ -64,6 +64,7 @@ echo "./configure $ARCH_CONFIG $FFMPEG_CONFIG"
 
 mkdir -p android/$ARCH
 mv config.h config_components.h android/$ARCH/
+sed -i 's/[[:blank:]]*$//' "android/$ARCH/config.h" "android/$ARCH/config_components.h"
 
 cat > libavutil/ffversion.h <<EOF
 #ifndef AVUTIL_FFVERSION_H
