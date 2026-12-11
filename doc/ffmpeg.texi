@@ -1971,6 +1971,9 @@ The following options are recognized:
 If set to 1, enables the validation layer, if installed.
 @item linear_images
 If set to 1, images allocated by the hwcontext will be linear and locally mappable.
+@item icd_path
+Absolute path to a trusted Vulkan driver library to load directly instead of
+the system Vulkan loader. The library must export @code{vk_icdGetInstanceProcAddr}.
 @item instance_extensions
 A plus separated list of additional instance extensions to enable.
 @item device_extensions

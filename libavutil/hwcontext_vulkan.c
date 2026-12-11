@@ -647,12 +647,14 @@ VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL vkGetInstanceProcAddr(VkInstance instan
                                                                const char *pName);
 #endif
 
-static int load_libvulkan(AVHWDeviceContext *ctx)
+static int load_libvulkan(AVHWDeviceContext *ctx, const char *icd_path)
 {
     VulkanDevicePriv *p = ctx->hwctx;
     AVVulkanDeviceContext *hwctx = &p->p;
 
 #if CONFIG_VULKAN_STATIC
+    if (icd_path)
+        return AVERROR(ENOSYS);
     hwctx->get_proc_addr = vkGetInstanceProcAddr;
 #else
     static const char *lib_names[] = {
@@ -667,6 +669,20 @@ static int load_libvulkan(AVHWDeviceContext *ctx)
         "libvulkan.so",
 #endif
     };
+
+    if (icd_path) {
+        if (icd_path[0] != '/')
+            return AVERROR(EINVAL);
+        p->libvulkan = dlopen(icd_path, RTLD_NOW | RTLD_LOCAL);
+        if (p->libvulkan) {
+            hwctx->get_proc_addr = (PFN_vkGetInstanceProcAddr)
+                dlsym(p->libvulkan, "vk_icdGetInstanceProcAddr");
+            if (hwctx->get_proc_addr)
+                return 0;
+        }
+        av_log(ctx, AV_LOG_ERROR, "Unable to load the requested Vulkan ICD\n");
+        return AVERROR_EXTERNAL;
+    }
 
     for (int i = 0; i < FF_ARRAY_ELEMS(lib_names); i++) {
         p->libvulkan = dlopen(lib_names[i], RTLD_NOW | RTLD_LOCAL);
@@ -1214,7 +1230,8 @@ static int create_instance(AVHWDeviceContext *ctx, AVDictionary *opts,
     };
 
     if (!hwctx->get_proc_addr) {
-        err = load_libvulkan(ctx);
+        const AVDictionaryEntry *icd = av_dict_get(opts, "icd_path", NULL, 0);
+        err = load_libvulkan(ctx, icd ? icd->value : NULL);
         if (err < 0)
             return err;
     }
@@ -1762,8 +1779,12 @@ static void vulkan_device_free(AVHWDeviceContext *ctx)
         vk->DestroyDebugUtilsMessengerEXT(hwctx->inst, p->debug_ctx,
                                           hwctx->alloc);
 
-    if (hwctx->inst)
-        vk->DestroyInstance(hwctx->inst, hwctx->alloc);
+    if (hwctx->inst) {
+        PFN_vkDestroyInstance destroy = (PFN_vkDestroyInstance)
+            hwctx->get_proc_addr(hwctx->inst, "vkDestroyInstance");
+        if (destroy)
+            destroy(hwctx->inst, hwctx->alloc);
+    }
 
     if (p->libvulkan)
         dlclose(p->libvulkan);
@@ -1803,6 +1824,9 @@ static int vulkan_device_create_internal(AVHWDeviceContext *ctx,
     VkDeviceCreateInfo dev_info = {
         .sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO,
     };
+
+    /* Set cleanup before loading the ICD or creating Vulkan resources. */
+    ctx->free = vulkan_device_free;
 
     /* Create an instance if not given one */
     if ((err = create_instance(ctx, opts, &debug_mode)))
@@ -1886,9 +1910,6 @@ static int vulkan_device_create_internal(AVHWDeviceContext *ctx,
     /* Set the list of all active extensions */
     hwctx->enabled_dev_extensions = dev_info.ppEnabledExtensionNames;
     hwctx->nb_enabled_dev_extensions = dev_info.enabledExtensionCount;
-
-    /* The extension lists need to be freed */
-    ctx->free = vulkan_device_free;
 
 end:
     return err;
